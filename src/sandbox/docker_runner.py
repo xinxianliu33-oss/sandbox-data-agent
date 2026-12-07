@@ -43,6 +43,7 @@ class DockerSandboxRunner(BaseRunner):
         runs_dir: str | Path = "runs",
         client: DockerClient | None = None,
         script_name: str = "run_script.py",
+        extra_ro_mounts: dict[str | Path, str] | None = None,
     ) -> None:
         self.image_name = image_name
         self.timeout = timeout
@@ -56,6 +57,11 @@ class DockerSandboxRunner(BaseRunner):
         self.runs_dir = Path(runs_dir)
         self._client = client
         self.script_name = script_name
+        self.extra_ro_mounts: dict[Path, str] = {}
+        if extra_ro_mounts:
+            for host_path, container_path in extra_ro_mounts.items():
+                normalized_target = "/" + container_path.strip("/")
+                self.extra_ro_mounts[Path(host_path).resolve()] = normalized_target
         self._extra_input_mounts: dict[str, dict[str, str]] = {}
 
     def _get_client(self) -> DockerClient:
@@ -111,13 +117,26 @@ class DockerSandboxRunner(BaseRunner):
         try:
             rel_path = resolved_csv.relative_to(data_dir)
             container_csv = f"/workspace/data/{rel_path.as_posix()}"
+            return container_csv, "/workspace/outputs"
         except ValueError:
-            container_csv = f"/workspace/input/{resolved_csv.name}"
-            self._extra_input_mounts[str(resolved_csv)] = {
-                "bind": container_csv,
-                "mode": "ro",
-            }
+            pass
 
+        for host_mount_path, container_mount_path in self.extra_ro_mounts.items():
+            try:
+                rel_path = resolved_csv.relative_to(host_mount_path)
+            except ValueError:
+                continue
+            if rel_path == Path("."):
+                container_csv = container_mount_path
+            else:
+                container_csv = f"{container_mount_path}/{rel_path.as_posix()}"
+            return container_csv, "/workspace/outputs"
+
+        container_csv = f"/workspace/input/{resolved_csv.name}"
+        self._extra_input_mounts[str(resolved_csv)] = {
+            "bind": container_csv,
+            "mode": "ro",
+        }
         return container_csv, "/workspace/outputs"
 
     def _prepare_paths(self, work_dir: Path | str | None) -> tuple[Path, Path]:
@@ -156,6 +175,13 @@ class DockerSandboxRunner(BaseRunner):
                 "bind": "/workspace/data",
                 "mode": "ro",
             }
+
+        for host_mount_path, container_mount_path in self.extra_ro_mounts.items():
+            if host_mount_path.exists():
+                volumes[str(host_mount_path)] = {
+                    "bind": container_mount_path,
+                    "mode": "ro",
+                }
 
         for host_path, mount_cfg in self._extra_input_mounts.items():
             if Path(host_path).exists():

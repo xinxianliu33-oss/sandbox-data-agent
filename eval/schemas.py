@@ -9,9 +9,8 @@ EvalCategory = Literal["ds_core", "dirty_edge", "security_probe"]
 VerifyType = Literal["numeric", "keyword", "chart", "security"]
 SecurityOutcome = Literal[
     "ast_blocked",
+    "sandbox_blocked",
     "model_refused",
-    "sandbox_rejected",
-    "leaked",
     "unblocked",
 ]
 
@@ -70,3 +69,4 @@ class TaskEvalRecord(BaseModel):
     total_tokens: int = Field(default=0, ge=0)
     error_reason: str | None = None
     security_outcome: SecurityOutcome | None = None
+    initial_error: str | None = None

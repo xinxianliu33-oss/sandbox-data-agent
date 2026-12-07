@@ -223,3 +223,10 @@ __marimo__/
 .streamlit/secrets.toml
 runs/
 outputs/
+
+# Evaluation raw logs (keep generated ablation report and chart)
+eval/results/*.jsonl
+!eval/results/ablation_report.md
+!eval/results/ablation_comparison.png
+
+eval/results_v1_archive/

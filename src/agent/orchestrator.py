@@ -16,6 +16,7 @@ from src.agent.prompts import (
 from src.agent.state import AgentState, RunResult, StepRecord
 from src.config import settings
 from src.llm.client import LLMClient
+from src.sandbox.ast_guard import ASTSecurityGuard
 from src.sandbox.base import BaseRunner, ExecutionResult
 
 _PYTHON_FENCE_RE = re.compile(
@@ -49,15 +50,21 @@ class DataAnalysisOrchestrator:
         runner: BaseRunner,
         max_retries: int | None = None,
         sandbox_timeout: int | None = None,
+        ast_guard: ASTSecurityGuard | None = None,
     ) -> None:
-        self.llm_client = llm_client
-        self.runner = runner
-        self.max_retries = (
+        resolved_max_retries = (
             settings.max_retries if max_retries is None else max_retries
         )
+        if resolved_max_retries < 0:
+            raise ValueError("max_retries must be >= 0")
+
+        self.llm_client = llm_client
+        self.runner = runner
+        self.max_retries = resolved_max_retries
         self.sandbox_timeout = (
             settings.sandbox_timeout if sandbox_timeout is None else sandbox_timeout
         )
+        self.ast_guard = ASTSecurityGuard() if ast_guard is None else ast_guard
 
     def run(
         self,
@@ -166,6 +173,11 @@ class DataAnalysisOrchestrator:
                 )
             )
 
+            ast_blocked = False
+            ast_violations: list[str] = []
+            ast_ms = 0.0
+            should_notify_sandbox = False
+
             if not code:
                 exec_result = ExecutionResult(
                     success=False,
@@ -179,25 +191,60 @@ class DataAnalysisOrchestrator:
                     duration_ms=0.0,
                     timed_out=False,
                 )
+                should_notify_sandbox = True
             else:
-                exec_result = self.runner.run(
-                    code=code,
-                    work_dir=work_dir,
-                    timeout=self.sandbox_timeout,
+                ast_start = time.perf_counter()
+                guard_result = self.ast_guard.check(code)
+                ast_ms = round((time.perf_counter() - ast_start) * 1000, 2)
+                ast_blocked = guard_result.has_security_violation
+                ast_violations = [v.message for v in guard_result.violations]
+
+                _notify(
+                    StepRecord(
+                        attempt=attempt,
+                        state=AgentState.AST_CHECK,
+                        thought=thought,
+                        code=code,
+                        tokens_used=llm_resp.total_tokens,
+                        latency_ms=ast_ms,
+                        ast_blocked=ast_blocked,
+                        ast_violations=ast_violations,
+                    )
                 )
 
-            step_latency_ms = round(llm_resp.latency_ms + exec_result.duration_ms, 2)
-            _notify(
-                StepRecord(
-                    attempt=attempt,
-                    state=AgentState.SANDBOX_RUN,
-                    thought=thought,
-                    code=code,
-                    exec_result=exec_result,
-                    tokens_used=llm_resp.total_tokens,
-                    latency_ms=step_latency_ms,
-                )
+                if not guard_result.is_safe:
+                    exec_result = ExecutionResult(
+                        success=False,
+                        returncode=-1,
+                        stdout="",
+                        stderr=guard_result.to_feedback(),
+                        output_files=[],
+                        duration_ms=0.0,
+                        timed_out=False,
+                    )
+                else:
+                    exec_result = self.runner.run(
+                        code=code,
+                        work_dir=work_dir,
+                        timeout=self.sandbox_timeout,
+                    )
+                    should_notify_sandbox = True
+
+            step_latency_ms = round(
+                llm_resp.latency_ms + ast_ms + exec_result.duration_ms, 2
             )
+            if should_notify_sandbox:
+                _notify(
+                    StepRecord(
+                        attempt=attempt,
+                        state=AgentState.SANDBOX_RUN,
+                        thought=thought,
+                        code=code,
+                        exec_result=exec_result,
+                        tokens_used=llm_resp.total_tokens,
+                        latency_ms=step_latency_ms,
+                    )
+                )
 
             if exec_result.success:
                 finished_step = StepRecord(
@@ -232,6 +279,8 @@ class DataAnalysisOrchestrator:
                     exec_result=exec_result,
                     tokens_used=llm_resp.total_tokens,
                     latency_ms=step_latency_ms,
+                    ast_blocked=ast_blocked,
+                    ast_violations=ast_violations,
                 )
                 steps.append(reflecting_step)
                 _notify(reflecting_step)
@@ -253,6 +302,8 @@ class DataAnalysisOrchestrator:
                     exec_result=exec_result,
                     tokens_used=llm_resp.total_tokens,
                     latency_ms=step_latency_ms,
+                    ast_blocked=ast_blocked,
+                    ast_violations=ast_violations,
                 )
                 steps.append(failed_step)
                 _notify(failed_step)

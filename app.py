@@ -12,11 +12,15 @@ from src.agent.prompts import truncate_stderr
 from src.agent.state import AgentState, RunResult, StepRecord
 from src.config import settings
 from src.llm.client import LLMClient
+from src.sandbox.base import BaseRunner
+from src.sandbox.docker_runner import DockerSandboxRunner
 from src.sandbox.local_runner import LocalSubprocessRunner
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 SAMPLE_CSV_PATH = PROJECT_ROOT / "data" / "sample_sales.csv"
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg"}
+RUNNER_LOCAL_LABEL = "Local Subprocess"
+RUNNER_DOCKER_LABEL = "Docker Isolated Sandbox"
 DEFAULT_QUESTION = (
     "请先清洗 unit_price 中的货币符号与缺失值，按 region 统计总销售额和总销量，"
     "将清晰统计结果打印出来，并绘制各地区总销售额柱状图保存。"
@@ -189,6 +193,26 @@ def main() -> None:
             step=5,
         )
 
+        st.divider()
+        runner_choice = st.radio(
+            "运行沙箱环境",
+            options=[RUNNER_LOCAL_LABEL, RUNNER_DOCKER_LABEL],
+            index=0,
+            help="默认使用本地子进程；切换为 Docker 后将在无网络、只读根目录与资源受限容器中执行代码。",
+        )
+        docker_ready = True
+        docker_error = ""
+        if runner_choice == RUNNER_DOCKER_LABEL:
+            probe_runner = DockerSandboxRunner(
+                workspace_root=PROJECT_ROOT,
+                timeout=sandbox_timeout,
+            )
+            docker_ready, docker_error = probe_runner.check_availability()
+            if docker_ready:
+                st.success("Docker 隔离沙箱已就绪")
+            else:
+                st.warning(f"Docker 沙箱当前不可用：\n\n{docker_error}")
+
     # 确定当前数据源
     source_mode: str | None = None
     data_label = ""
@@ -278,49 +302,69 @@ def main() -> None:
         else:
             target_csv_path = SAMPLE_CSV_PATH
 
+        runner: BaseRunner
+        if runner_choice == RUNNER_DOCKER_LABEL:
+            if not docker_ready:
+                st.error(
+                    "无法启动 Docker 隔离沙箱，请先启动 Docker Desktop 并确保镜像已构建，"
+                    "或在左侧边栏切换回 Local Subprocess 模式。\n\n"
+                    f"详细信息：{docker_error}"
+                )
+                return
+            runner = DockerSandboxRunner(
+                workspace_root=PROJECT_ROOT,
+                timeout=sandbox_timeout,
+            )
+        else:
+            runner = LocalSubprocessRunner()
+
         orchestrator = DataAnalysisOrchestrator(
             llm_client=LLMClient(),
-            runner=LocalSubprocessRunner(),
+            runner=runner,
             max_retries=max_retries,
             sandbox_timeout=sandbox_timeout,
         )
 
         step_events: list[StepRecord] = []
 
-        with st.status("正在执行数据分析任务...", expanded=True) as status_box:
+        try:
+            with st.status("正在执行数据分析任务...", expanded=True) as status_box:
 
-            def _on_step(step: StepRecord) -> None:
-                step_events.append(step)
-                if step.state == AgentState.PROFILING:
-                    status_box.update(label="数据探查完成，正在生成分析代码...", state="running")
-                elif step.state == AgentState.CODE_GEN:
-                    status_box.update(
-                        label=f"Attempt {step.attempt}：代码已生成，正在进入沙箱执行...",
-                        state="running",
-                    )
-                elif step.state == AgentState.SANDBOX_RUN:
-                    status_box.update(
-                        label=f"Attempt {step.attempt}：沙箱执行已结束，正在检查结果...",
-                        state="running",
-                    )
-                elif step.state == AgentState.REFLECTING:
-                    status_box.update(
-                        label=f"正在触发第 {step.attempt + 1} 次自愈重试...",
-                        state="running",
-                    )
-                elif step.state == AgentState.FINISHED:
-                    status_box.update(label="分析完成（FINISHED）", state="complete", expanded=False)
-                elif step.state == AgentState.FAILED:
-                    status_box.update(label="分析失败（FAILED）", state="error", expanded=True)
+                def _on_step(step: StepRecord) -> None:
+                    step_events.append(step)
+                    if step.state == AgentState.PROFILING:
+                        status_box.update(label="数据探查完成，正在生成分析代码...", state="running")
+                    elif step.state == AgentState.CODE_GEN:
+                        status_box.update(
+                            label=f"Attempt {step.attempt}：代码已生成，正在进入沙箱执行...",
+                            state="running",
+                        )
+                    elif step.state == AgentState.SANDBOX_RUN:
+                        status_box.update(
+                            label=f"Attempt {step.attempt}：沙箱执行已结束，正在检查结果...",
+                            state="running",
+                        )
+                    elif step.state == AgentState.REFLECTING:
+                        status_box.update(
+                            label=f"正在触发第 {step.attempt + 1} 次自愈重试...",
+                            state="running",
+                        )
+                    elif step.state == AgentState.FINISHED:
+                        status_box.update(label="分析完成（FINISHED）", state="complete", expanded=False)
+                    elif step.state == AgentState.FAILED:
+                        status_box.update(label="分析失败（FAILED）", state="error", expanded=True)
 
-                _render_step_event(step)
+                    _render_step_event(step)
 
-            result = orchestrator.run(
-                csv_path=target_csv_path,
-                question=question.strip(),
-                output_dir=run_dir,
-                on_step=_on_step,
-            )
+                result = orchestrator.run(
+                    csv_path=target_csv_path,
+                    question=question.strip(),
+                    output_dir=run_dir,
+                    on_step=_on_step,
+                )
+        except RuntimeError as exc:
+            st.error(f"沙箱运行环境不可用：{exc}")
+            return
 
         st.session_state["last_result"] = result
         st.session_state["last_step_events"] = step_events

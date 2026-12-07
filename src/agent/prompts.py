@@ -17,9 +17,14 @@ def build_system_prompt(
     csv_path: str | Path,
     output_dir: str | Path,
     encoding: str,
+    resolve_paths: bool = True,
 ) -> str:
-    data_file = Path(csv_path).resolve().as_posix()
-    charts_dir = Path(output_dir).resolve().as_posix()
+    if resolve_paths:
+        data_file = Path(csv_path).resolve().as_posix()
+        charts_dir = Path(output_dir).resolve().as_posix()
+    else:
+        data_file = str(csv_path)
+        charts_dir = str(output_dir)
 
     return (
         "You are an expert Python data analysis agent operating inside an isolated sandbox.\n\n"

@@ -122,11 +122,23 @@ class DataAnalysisOrchestrator:
         )
         _notify(profiling_record)
 
-        system_prompt = build_system_prompt(
-            csv_path=csv_path,
-            output_dir=charts_dir,
-            encoding=profile.encoding,
-        )
+        if isinstance(self.runner, BaseRunner):
+            runtime_csv_path, runtime_charts_dir = self.runner.prepare_runtime_paths(
+                csv_path=csv_path,
+                charts_dir=charts_dir,
+            )
+            system_prompt = build_system_prompt(
+                csv_path=runtime_csv_path,
+                output_dir=runtime_charts_dir,
+                encoding=profile.encoding,
+                resolve_paths=False,
+            )
+        else:
+            system_prompt = build_system_prompt(
+                csv_path=csv_path,
+                output_dir=charts_dir,
+                encoding=profile.encoding,
+            )
         initial_user_prompt = build_initial_user_prompt(
             question=question,
             profile_markdown=profile.to_prompt_text(),

@@ -1,0 +1,32 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    MPLBACKEND=Agg \
+    MPLCONFIGDIR=/tmp/matplotlib
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir \
+    pandas \
+    numpy \
+    matplotlib \
+    seaborn \
+    scipy \
+    scikit-learn \
+    statsmodels \
+    openpyxl
+
+RUN groupadd -g 1000 sandbox \
+    && useradd -u 1000 -g sandbox -m -d /home/sandbox -s /bin/bash sandbox \
+    && mkdir -p /workspace/data /workspace/outputs \
+    && chown -R sandbox:sandbox /workspace
+
+USER sandbox
+WORKDIR /workspace
+
+RUN python -c "import matplotlib.pyplot as plt; plt.figure()"
+
+CMD ["python", "--version"]

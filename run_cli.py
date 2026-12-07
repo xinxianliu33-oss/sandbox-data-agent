@@ -5,7 +5,10 @@ from pathlib import Path
 
 from src.agent.orchestrator import DataAnalysisOrchestrator
 from src.agent.state import AgentState, StepRecord
+from src.config import settings
 from src.llm.client import LLMClient
+from src.sandbox.base import BaseRunner
+from src.sandbox.docker_runner import DockerSandboxRunner
 from src.sandbox.local_runner import LocalSubprocessRunner
 
 
@@ -62,6 +65,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Override sandbox execution timeout in seconds.",
     )
+    parser.add_argument(
+        "--runner",
+        choices=["local", "docker"],
+        default="local",
+        help="Sandbox execution backend: 'local' or 'docker' (default: local).",
+    )
     return parser.parse_args()
 
 
@@ -71,15 +80,30 @@ def main() -> int:
         Path("runs") / datetime.now().strftime("%Y%m%d_%H%M%S")
     )
 
+    runner: BaseRunner
+    if args.runner == "docker":
+        effective_timeout = (
+            args.timeout if args.timeout is not None else settings.sandbox_timeout
+        )
+        docker_runner = DockerSandboxRunner(timeout=effective_timeout)
+        available, err_msg = docker_runner.check_availability()
+        if not available:
+            print(f"Error: Docker sandbox is unavailable.\n{err_msg}", file=sys.stderr)
+            return 1
+        runner = docker_runner
+    else:
+        runner = LocalSubprocessRunner()
+
     orchestrator = DataAnalysisOrchestrator(
         llm_client=LLMClient(),
-        runner=LocalSubprocessRunner(),
+        runner=runner,
         max_retries=args.max_retries,
         sandbox_timeout=args.timeout,
     )
 
     print(f"CSV      : {args.csv_path}")
     print(f"Question : {args.question}")
+    print(f"Runner   : {args.runner}")
     print(f"Work Dir : {output_dir.resolve()}")
     print("-" * 60)
 

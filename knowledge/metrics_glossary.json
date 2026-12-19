@@ -1,0 +1,107 @@
+[
+  {
+    "id": "metric_sales_valid_net_rev",
+    "metric_name": "核定净营收 (Validated Net Revenue)",
+    "aliases": ["有效净销售额", "财报净营收", "Validated Net Revenue", "标准净收入"],
+    "table_or_fields": "sales_core.csv: units_sold, unit_price, discount, channel",
+    "formula_and_rules": "仅统计有效常规订单：必须剔除清仓或内测大折扣单（discount >= 0.20）以及代理分销渠道订单（channel == 'Partner'）。计算公式：sum(units_sold * unit_price * (1 - discount))。"
+  },
+  {
+    "id": "metric_sales_contribution_profit",
+    "metric_name": "渠道贡献毛利 (Channel Contribution Profit)",
+    "aliases": ["净贡献利润", "扣费毛利", "Contribution Profit", "履约后毛利"],
+    "table_or_fields": "sales_core.csv: units_sold, unit_price, discount, unit_cost, channel",
+    "formula_and_rules": "扣除物流履约与电商平台抽佣后的实际盈利贡献。单笔净营收 net_rev = units_sold * unit_price * (1 - discount)，单笔基础毛利 base_gp = net_rev - units_sold * unit_cost；所有订单按 net_rev 的 6% 扣除履约费，其中 Online 渠道额外扣除 5% 平台服务费（即 Online 合计扣除 11%，其他渠道扣除 6%）。公式：sum(base_gp - fee_rate * net_rev)。"
+  },
+  {
+    "id": "metric_sales_b2b_valid_aov",
+    "metric_name": "商单有效客单价 (Qualified B2B AOV)",
+    "aliases": ["B2B有效客单价", "企业级有效单均价", "Qualified B2B AOV"],
+    "table_or_fields": "sales_core.csv: customer_segment, units_sold, unit_price, discount",
+    "formula_and_rules": "仅统计非个人消费者客户（customer_segment != 'Consumer'，即 Enterprise 与 SMB）且单笔起订量达标（units_sold >= 10）的有效商单，按折后净营收计算单笔算术均值：mean(units_sold * unit_price * (1 - discount))。"
+  },
+  {
+    "id": "metric_sales_gmv_gross",
+    "metric_name": "折前商品交易总额 (Gross GMV)",
+    "aliases": ["折前GMV", "原始流水总额", "Gross Merchandise Value"],
+    "table_or_fields": "sales_core.csv: units_sold, unit_price",
+    "formula_and_rules": "不扣除折扣且不剔除任何渠道的原始货值流水，公式为 sum(units_sold * unit_price)，仅用于运营规模展示，不可作为财报核定净营收口径。"
+  },
+  {
+    "id": "metric_ecom_net_roas",
+    "metric_name": "归因净 ROAS (Net Attributed ROAS)",
+    "aliases": ["净ROAS", "有效广告回报率", "Net Attributed ROAS", "真实投放回报"],
+    "table_or_fields": "ecommerce_metrics.csv: revenue, ad_spend, bounce_rate",
+    "formula_and_rules": "市场部复盘广告效益的归因净 ROAS 口径：仅保留流量质量达标日（bounce_rate < 0.50），分子按 10% 预计退货损耗扣减（revenue * 0.90），分母加计 15% 代理商服务费（ad_spend * 1.15）。公式：sum(revenue * 0.90) / sum(ad_spend * 1.15)。"
+  },
+  {
+    "id": "metric_ecom_effective_cac",
+    "metric_name": "付费获客成本 (Effective Paid CAC)",
+    "aliases": ["有效CAC", "Paid CAC", "付费渠道拉新单价"],
+    "table_or_fields": "ecommerce_metrics.csv: channel, ad_spend, new_users",
+    "formula_and_rules": "衡量付费买量渠道的真实新客获取单价：必须剔除留存私域渠道 Email，仅纳入付费渠道（channel in ['Search', 'Paid Social', 'Display']）；分子在 ad_spend 基础上加计 20% 素材与代理运营费（ad_spend * 1.20），分母扣除 15% 无效/作弊新客（new_users * 0.85）。公式：sum(ad_spend * 1.20) / sum(new_users * 0.85)。"
+  },
+  {
+    "id": "metric_ecom_qualified_cvr",
+    "metric_name": "有效会话转化率 (Qualified Session CVR)",
+    "aliases": ["高质量转化率", "去跳出转化率", "Qualified CVR", "有效访问转化率"],
+    "table_or_fields": "ecommerce_metrics.csv: orders, sessions, bounce_rate",
+    "formula_and_rules": "排除跳出误点流量后的真实转化率：分母仅统计未跳出的有效会话数 sessions * (1 - bounce_rate)。计算公式：(sum(orders) / sum(sessions * (1 - bounce_rate))) * 100（以百分比表示）。"
+  },
+  {
+    "id": "metric_ecom_weighted_aov",
+    "metric_name": "全站加权客单价 (Weighted AOV)",
+    "aliases": ["加权平均客单价", "Weighted Average Order Value"],
+    "table_or_fields": "ecommerce_metrics.csv: revenue, orders, avg_order_value",
+    "formula_and_rules": "严禁直接对 avg_order_value 列取简单算术平均；必须按总订单数加权计算：sum(revenue) / sum(orders)。"
+  },
+  {
+    "id": "metric_hr_core_attrition",
+    "metric_name": "核心员工流失率 (Core Staff Attrition Rate)",
+    "aliases": ["转正离职率", "成熟员工流失率", "Core Attrition Rate"],
+    "table_or_fields": "hr_analytics.csv: tenure_years, attrition",
+    "formula_and_rules": "HR 季度汇报口径仅统计司龄满 2 年及以上的成熟核心员工（tenure_years >= 2.0），剔除司龄不足 2 年的新员工波动。计算公式：(司龄>=2.0且 attrition == 'Yes' 的人数 / 司龄>=2.0的总人数) * 100（以百分比表示）。"
+  },
+  {
+    "id": "metric_hr_fully_loaded_cost",
+    "metric_name": "在职全口径人力成本 (Fully-Loaded Active Labor Cost)",
+    "aliases": ["综合用工成本", "含五险一金人力总成本", "Fully-Loaded Labor Cost"],
+    "table_or_fields": "hr_analytics.csv: attrition, base_salary, bonus, overtime_hours",
+    "formula_and_rules": "财务年度用工预算仅统计当前在职员工（attrition == 'No'），每人全口径用工成本 = (base_salary + bonus) * 1.25 + overtime_hours * 150（含 25% 社保公积金及福利附加，外加每小时 150 元加班补贴折算），对所有在职员工求和。"
+  },
+  {
+    "id": "metric_store_qualified_op_margin",
+    "metric_name": "健康门店营业利润率 (Healthy Store Operating Margin)",
+    "aliases": ["达标门店利润率", "口径营业利润率", "Healthy Operating Margin"],
+    "table_or_fields": "store_monthly.csv: monthly_revenue, operating_cost, avg_rating",
+    "formula_and_rules": "零售财报口径仅纳入评分达标的健康运营月记录（avg_rating >= 4.3），且需按月营收的 12% 计提总部管理费分摊（即扣除 0.12 * monthly_revenue）。公式：((sum(monthly_revenue * 0.88) - sum(operating_cost)) / sum(monthly_revenue)) * 100（以百分比表示）。"
+  },
+  {
+    "id": "metric_store_visitor_net_value",
+    "metric_name": "单客贡献净利 (Net Profit per Visitor)",
+    "aliases": ["客流单产净利", "进店单客利润", "Net Profit per Visitor"],
+    "table_or_fields": "store_monthly.csv: month, monthly_revenue, operating_cost, foot_traffic, avg_rating",
+    "formula_and_rules": "仅统计 2025 年且评分达标（month >= '2025-01' 且 avg_rating >= 4.2）的门店月度记录；每条记录先扣除 15% 总部品牌分摊费（monthly_revenue * 0.85）再减去门店 operating_cost，最后除以总客流：((sum(monthly_revenue * 0.85) - sum(operating_cost)) / sum(foot_traffic))。"
+  },
+  {
+    "id": "metric_store_avg_ticket_per_visitor",
+    "metric_name": "单客平均销售额 (Revenue per Visitor)",
+    "aliases": ["进店客单产", "客流营收单价", "Revenue per Visitor"],
+    "table_or_fields": "store_monthly.csv: monthly_revenue, foot_traffic",
+    "formula_and_rules": "不扣减门店运营成本与总部管理分摊，且不限年份与评分，直接按全量记录计算 sum(monthly_revenue) / sum(foot_traffic)。"
+  },
+  {
+    "id": "metric_fin_net_settled_cost",
+    "metric_name": "核销净支出总额 (Net Settled Expenditure)",
+    "aliases": ["有效核销成本", "含税费实付支出", "Net Settled Expenditure"],
+    "table_or_fields": "finance_currency_dirty.csv: amount, tax, fee_rate",
+    "formula_and_rules": "先清洗货币符号（$、逗号）、百分号、非法字符串及重复表头行；仅保留正向费用支出单（amount > 0）且 tax 与 fee_rate 均有效的记录（剔除负向退款/冲正单）。单笔实付核销支出 = amount + tax + amount * (fee_rate / 100)，对所有有效记录求和。"
+  },
+  {
+    "id": "metric_cn_approved_sales",
+    "metric_name": "大区考核净销售额 (Assessed Regional Net Sales)",
+    "aliases": ["考核净销额", "区域绩效销售额", "Assessed Regional Net Sales"],
+    "table_or_fields": "sales_gbk_cn.csv: 大区, 销量, 单价, 折扣",
+    "formula_and_rules": "中文销售表（GBK 编码）绩效考核口径须剔除高补贴促销单（折扣 >= 0.15）以及零散小单（销量 < 5），按剩余达标订单计算折后净销售额：sum(销量 * 单价 * (1 - 折扣))。"
+  }
+]

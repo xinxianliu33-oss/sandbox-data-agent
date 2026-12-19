@@ -36,3 +36,4 @@ class RunResult(BaseModel):
     total_tokens: int = 0
     total_latency_ms: float = 0.0
     error_message: str | None = None
+    retrieved_doc_ids: list[str] = Field(default_factory=list)

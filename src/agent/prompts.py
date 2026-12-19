@@ -53,10 +53,23 @@ def build_system_prompt(
     )
 
 
-def build_initial_user_prompt(question: str, profile_markdown: str) -> str:
+def build_initial_user_prompt(
+    question: str,
+    profile_markdown: str,
+    rag_context: str = "",
+) -> str:
+    rag_block = ""
+    if rag_context.strip():
+        rag_block = (
+            "## Verified Business Metric Definitions (Read-Only Reference)\n"
+            "If the user's question relates to any metric below, strictly follow its "
+            "exact filtering rules and formula.\n"
+            f"{rag_context.strip()}\n\n"
+        )
     return (
         "## Dataset Profile\n"
         f"{profile_markdown}\n\n"
+        f"{rag_block}"
         "## User Question\n"
         f"{question}\n\n"
         "Please briefly outline your plan and then output a single complete runnable "

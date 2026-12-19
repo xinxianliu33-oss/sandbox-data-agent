@@ -51,6 +51,9 @@ class DataAnalysisOrchestrator:
         max_retries: int | None = None,
         sandbox_timeout: int | None = None,
         ast_guard: ASTSecurityGuard | None = None,
+        use_rag: bool = False,
+        retriever: Any | None = None,
+        rag_top_k: int = 3,
     ) -> None:
         resolved_max_retries = (
             settings.max_retries if max_retries is None else max_retries
@@ -65,6 +68,9 @@ class DataAnalysisOrchestrator:
             settings.sandbox_timeout if sandbox_timeout is None else sandbox_timeout
         )
         self.ast_guard = ASTSecurityGuard() if ast_guard is None else ast_guard
+        self.use_rag = use_rag
+        self.retriever = retriever
+        self.rag_top_k = rag_top_k
 
     def run(
         self,
@@ -139,9 +145,21 @@ class DataAnalysisOrchestrator:
                 output_dir=charts_dir,
                 encoding=profile.encoding,
             )
+        rag_context = ""
+        retrieved_doc_ids: list[str] = []
+        if self.use_rag:
+            from src.rag_retriever import HybridMetricsRetriever, format_rag_context
+
+            if self.retriever is None:
+                self.retriever = HybridMetricsRetriever()
+            rag_out = self.retriever.retrieve(question, top_k=self.rag_top_k)
+            retrieved_doc_ids = [doc["id"] for doc in rag_out["results"]]
+            rag_context = format_rag_context(rag_out["results"])
+
         initial_user_prompt = build_initial_user_prompt(
             question=question,
             profile_markdown=profile.to_prompt_text(),
+            rag_context=rag_context,
         )
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": system_prompt},
@@ -169,6 +187,7 @@ class DataAnalysisOrchestrator:
                     total_tokens=total_tokens,
                     total_latency_ms=total_latency_ms,
                     error_message=f"LLM call failed: {exc}",
+                    retrieved_doc_ids=retrieved_doc_ids,
                 )
 
             total_tokens += llm_resp.total_tokens
@@ -280,6 +299,7 @@ class DataAnalysisOrchestrator:
                     total_tokens=total_tokens,
                     total_latency_ms=total_latency_ms,
                     error_message=None,
+                    retrieved_doc_ids=retrieved_doc_ids,
                 )
 
             if attempt < self.max_retries:
@@ -333,6 +353,7 @@ class DataAnalysisOrchestrator:
                     total_tokens=total_tokens,
                     total_latency_ms=total_latency_ms,
                     error_message=error_message,
+                    retrieved_doc_ids=retrieved_doc_ids,
                 )
 
         raise RuntimeError("Unreachable orchestrator loop termination")

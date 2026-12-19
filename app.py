@@ -64,6 +64,28 @@ def _render_step_event(step: StepRecord) -> None:
                 st.code(step.code, language="python")
             else:
                 st.warning("未从模型回复中提取到可执行 Python 代码块。")
+    elif step.state == AgentState.AST_CHECK:
+        if step.ast_blocked or step.ast_violations:
+            status_tag = (
+                f"拦截 ({len(step.ast_violations)} 项违规)"
+                if step.ast_blocked
+                else f"语法错误 ({len(step.ast_violations)} 项)"
+            )
+            label = (
+                f"🛡️ Attempt {step.attempt} · AST 静态安全检查 (AST_CHECK) | "
+                f"{status_tag} · {step.latency_ms:.2f} ms"
+            )
+            with st.expander(label, expanded=False):
+                st.error(
+                    "静态 AST 安全门卫拦截了本次代码执行（未进入沙箱进程），"
+                    "违规明细已转为反思上下文反馈给模型修复："
+                )
+                for violation in step.ast_violations:
+                    st.markdown(f"- `{violation}`")
+        else:
+            st.caption(
+                f"🛡️ **[AST_CHECK]** Attempt {step.attempt} 静态安检通过（0 违规）· `{step.latency_ms:.2f} ms`"
+            )
     elif step.state == AgentState.SANDBOX_RUN and step.exec_result is not None:
         res = step.exec_result
         if res.success:
@@ -336,9 +358,20 @@ def main() -> None:
                         status_box.update(label="数据探查完成，正在生成分析代码...", state="running")
                     elif step.state == AgentState.CODE_GEN:
                         status_box.update(
-                            label=f"Attempt {step.attempt}：代码已生成，正在进入沙箱执行...",
+                            label=f"Attempt {step.attempt}：代码已生成，正在进行 AST 静态安全检查...",
                             state="running",
                         )
+                    elif step.state == AgentState.AST_CHECK:
+                        if step.ast_blocked or step.ast_violations:
+                            status_box.update(
+                                label=f"Attempt {step.attempt}：AST 静态安全检查拦截了违规代码...",
+                                state="running",
+                            )
+                        else:
+                            status_box.update(
+                                label=f"Attempt {step.attempt}：AST 静态安全检查通过，进入沙箱执行...",
+                                state="running",
+                            )
                     elif step.state == AgentState.SANDBOX_RUN:
                         status_box.update(
                             label=f"Attempt {step.attempt}：沙箱执行已结束，正在检查结果...",

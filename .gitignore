@@ -230,3 +230,6 @@ eval/results/*.jsonl
 !eval/results/ablation_comparison.png
 
 eval/results_v1_archive/
+
+# Embedding cache
+*.npz

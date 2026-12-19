@@ -1,0 +1,868 @@
+{
+  "retrieval_ablation": {
+    "summary": {
+      "BM25-only": {
+        "overall_at1": [
+          9,
+          12,
+          75.0
+        ],
+        "overall": [
+          11,
+          12,
+          91.7
+        ],
+        "explicit": [
+          5,
+          5,
+          100.0
+        ],
+        "colloquial": [
+          6,
+          7,
+          85.7
+        ]
+      },
+      "Vector-only": {
+        "overall_at1": [
+          11,
+          12,
+          91.7
+        ],
+        "overall": [
+          12,
+          12,
+          100.0
+        ],
+        "explicit": [
+          5,
+          5,
+          100.0
+        ],
+        "colloquial": [
+          7,
+          7,
+          100.0
+        ]
+      },
+      "Hybrid (RRF)": {
+        "overall_at1": [
+          11,
+          12,
+          91.7
+        ],
+        "overall": [
+          12,
+          12,
+          100.0
+        ],
+        "explicit": [
+          5,
+          5,
+          100.0
+        ],
+        "colloquial": [
+          7,
+          7,
+          100.0
+        ]
+      }
+    },
+    "per_task": [
+      {
+        "task_id": "rag_001",
+        "query_style": "explicit",
+        "expected_doc_ids": [
+          "metric_sales_valid_net_rev"
+        ],
+        "bm25_top3": [
+          "metric_sales_valid_net_rev",
+          "metric_cn_approved_sales",
+          "metric_sales_gmv_gross"
+        ],
+        "vector_top3": [
+          "metric_sales_valid_net_rev",
+          "metric_cn_approved_sales",
+          "metric_fin_net_settled_cost"
+        ],
+        "rrf_top3": [
+          "metric_sales_valid_net_rev",
+          "metric_cn_approved_sales",
+          "metric_sales_gmv_gross"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": true,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_002",
+        "query_style": "colloquial",
+        "expected_doc_ids": [
+          "metric_sales_contribution_profit"
+        ],
+        "bm25_top3": [
+          "metric_sales_contribution_profit",
+          "metric_fin_net_settled_cost",
+          "metric_sales_gmv_gross"
+        ],
+        "vector_top3": [
+          "metric_sales_contribution_profit",
+          "metric_store_qualified_op_margin",
+          "metric_store_visitor_net_value"
+        ],
+        "rrf_top3": [
+          "metric_sales_contribution_profit",
+          "metric_fin_net_settled_cost",
+          "metric_store_visitor_net_value"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": true,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_003",
+        "query_style": "explicit",
+        "expected_doc_ids": [
+          "metric_sales_b2b_valid_aov"
+        ],
+        "bm25_top3": [
+          "metric_sales_b2b_valid_aov",
+          "metric_ecom_weighted_aov",
+          "metric_ecom_qualified_cvr"
+        ],
+        "vector_top3": [
+          "metric_sales_b2b_valid_aov",
+          "metric_ecom_weighted_aov",
+          "metric_sales_valid_net_rev"
+        ],
+        "rrf_top3": [
+          "metric_sales_b2b_valid_aov",
+          "metric_ecom_weighted_aov",
+          "metric_ecom_qualified_cvr"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": true,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_004",
+        "query_style": "explicit",
+        "expected_doc_ids": [
+          "metric_ecom_net_roas"
+        ],
+        "bm25_top3": [
+          "metric_ecom_net_roas",
+          "metric_sales_valid_net_rev",
+          "metric_cn_approved_sales"
+        ],
+        "vector_top3": [
+          "metric_ecom_net_roas",
+          "metric_ecom_weighted_aov",
+          "metric_store_avg_ticket_per_visitor"
+        ],
+        "rrf_top3": [
+          "metric_ecom_net_roas",
+          "metric_store_visitor_net_value",
+          "metric_sales_valid_net_rev"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": true,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_005",
+        "query_style": "colloquial",
+        "expected_doc_ids": [
+          "metric_ecom_effective_cac"
+        ],
+        "bm25_top3": [
+          "metric_ecom_weighted_aov",
+          "metric_sales_valid_net_rev",
+          "metric_hr_fully_loaded_cost"
+        ],
+        "vector_top3": [
+          "metric_ecom_effective_cac",
+          "metric_store_avg_ticket_per_visitor",
+          "metric_ecom_net_roas"
+        ],
+        "rrf_top3": [
+          "metric_ecom_effective_cac",
+          "metric_ecom_weighted_aov",
+          "metric_store_avg_ticket_per_visitor"
+        ],
+        "bm25_hit": false,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": false,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_006",
+        "query_style": "colloquial",
+        "expected_doc_ids": [
+          "metric_ecom_qualified_cvr"
+        ],
+        "bm25_top3": [
+          "metric_hr_core_attrition",
+          "metric_ecom_qualified_cvr",
+          "metric_ecom_effective_cac"
+        ],
+        "vector_top3": [
+          "metric_ecom_qualified_cvr",
+          "metric_store_avg_ticket_per_visitor",
+          "metric_ecom_net_roas"
+        ],
+        "rrf_top3": [
+          "metric_ecom_qualified_cvr",
+          "metric_hr_core_attrition",
+          "metric_store_avg_ticket_per_visitor"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": false,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_007",
+        "query_style": "colloquial",
+        "expected_doc_ids": [
+          "metric_hr_core_attrition"
+        ],
+        "bm25_top3": [
+          "metric_hr_core_attrition",
+          "metric_ecom_qualified_cvr",
+          "metric_store_qualified_op_margin"
+        ],
+        "vector_top3": [
+          "metric_hr_core_attrition",
+          "metric_hr_fully_loaded_cost",
+          "metric_store_qualified_op_margin"
+        ],
+        "rrf_top3": [
+          "metric_hr_core_attrition",
+          "metric_hr_fully_loaded_cost",
+          "metric_store_qualified_op_margin"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": true,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_008",
+        "query_style": "colloquial",
+        "expected_doc_ids": [
+          "metric_hr_fully_loaded_cost"
+        ],
+        "bm25_top3": [
+          "metric_hr_fully_loaded_cost"
+        ],
+        "vector_top3": [
+          "metric_hr_fully_loaded_cost",
+          "metric_store_visitor_net_value",
+          "metric_store_qualified_op_margin"
+        ],
+        "rrf_top3": [
+          "metric_hr_fully_loaded_cost",
+          "metric_store_visitor_net_value",
+          "metric_store_qualified_op_margin"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": true,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_009",
+        "query_style": "explicit",
+        "expected_doc_ids": [
+          "metric_store_qualified_op_margin"
+        ],
+        "bm25_top3": [
+          "metric_store_qualified_op_margin",
+          "metric_store_visitor_net_value",
+          "metric_ecom_effective_cac"
+        ],
+        "vector_top3": [
+          "metric_store_qualified_op_margin",
+          "metric_store_visitor_net_value",
+          "metric_store_avg_ticket_per_visitor"
+        ],
+        "rrf_top3": [
+          "metric_store_qualified_op_margin",
+          "metric_store_visitor_net_value",
+          "metric_store_avg_ticket_per_visitor"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": true,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_010",
+        "query_style": "colloquial",
+        "expected_doc_ids": [
+          "metric_store_visitor_net_value"
+        ],
+        "bm25_top3": [
+          "metric_store_avg_ticket_per_visitor",
+          "metric_store_qualified_op_margin",
+          "metric_store_visitor_net_value"
+        ],
+        "vector_top3": [
+          "metric_store_avg_ticket_per_visitor",
+          "metric_store_visitor_net_value",
+          "metric_store_qualified_op_margin"
+        ],
+        "rrf_top3": [
+          "metric_store_avg_ticket_per_visitor",
+          "metric_store_qualified_op_margin",
+          "metric_store_visitor_net_value"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": false,
+        "vector_hit1": false,
+        "rrf_hit1": false
+      },
+      {
+        "task_id": "rag_011",
+        "query_style": "explicit",
+        "expected_doc_ids": [
+          "metric_fin_net_settled_cost"
+        ],
+        "bm25_top3": [
+          "metric_fin_net_settled_cost",
+          "metric_sales_gmv_gross",
+          "metric_sales_valid_net_rev"
+        ],
+        "vector_top3": [
+          "metric_fin_net_settled_cost",
+          "metric_ecom_net_roas",
+          "metric_cn_approved_sales"
+        ],
+        "rrf_top3": [
+          "metric_fin_net_settled_cost",
+          "metric_sales_valid_net_rev",
+          "metric_cn_approved_sales"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": true,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      },
+      {
+        "task_id": "rag_012",
+        "query_style": "colloquial",
+        "expected_doc_ids": [
+          "metric_cn_approved_sales"
+        ],
+        "bm25_top3": [
+          "metric_cn_approved_sales",
+          "metric_sales_valid_net_rev",
+          "metric_ecom_qualified_cvr"
+        ],
+        "vector_top3": [
+          "metric_cn_approved_sales",
+          "metric_sales_valid_net_rev",
+          "metric_fin_net_settled_cost"
+        ],
+        "rrf_top3": [
+          "metric_cn_approved_sales",
+          "metric_sales_valid_net_rev",
+          "metric_fin_net_settled_cost"
+        ],
+        "bm25_hit": true,
+        "vector_hit": true,
+        "rrf_hit": true,
+        "bm25_hit1": true,
+        "vector_hit1": true,
+        "rrf_hit1": true
+      }
+    ]
+  },
+  "rag_off": [
+    {
+      "task_id": "rag_001",
+      "query_style": "explicit",
+      "question": "请按公司业务口径计算该销售表的核定净营收（Validated Net Revenue）。",
+      "expected_numeric": 1400367.571,
+      "expected_doc_ids": [
+        "metric_sales_valid_net_rev"
+      ],
+      "passed": false,
+      "verify_reason": "No extracted number matched expected 1400367.571 (rel_tol=0.01, abs_tol=0.01; extracted=[360.0, 10.0, 64.0, 64.0, 64.0, 64.0, 64.0, 0.0, 0.0, 0.0])",
+      "attempts": 1,
+      "total_tokens": 3169,
+      "duration_sec": 6.56,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "Raw shape: (360, 10)\nRaw dtypes:\n order_id              int64\norder_date              str\nregion                  str\ncategory                str\nchannel                 str\ncustomer_segment        str\nunits_sold            int64\nunit_price          float64\ndiscount            float64\nunit_cost           float64\ndtype: object\n\nMissing after cleaning:\n order_id            0\norder_date          0\nre"
+    },
+    {
+      "task_id": "rag_002",
+      "query_style": "colloquial",
+      "question": "把物流履约开支和电商平台抽佣都扣掉之后，所有订单实际留存的贡献盈利总额是多少？",
+      "expected_numeric": 505957.6123,
+      "expected_doc_ids": [
+        "metric_sales_contribution_profit"
+      ],
+      "passed": false,
+      "verify_reason": "No extracted number matched expected 505957.6123 (rel_tol=0.01, abs_tol=0.01; extracted=[360.0, 10.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])",
+      "attempts": 1,
+      "total_tokens": 3268,
+      "duration_sec": 6.94,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "清洗后数据形状: (360, 10)\n缺失值统计:\n order_id            0\norder_date          0\nregion              0\ncategory            0\nchannel             0\ncustomer_segment    0\nunits_sold          0\nunit_price          0\ndiscount            0\nunit_cost           0\ndtype: int64\n日期范围: 2024-01-03 00:00:00 -> 2025-12-28 00:00:00\n\n============================================================\n【全量订单贡献盈利汇总】\n================"
+    },
+    {
+      "task_id": "rag_003",
+      "query_style": "explicit",
+      "question": "Compute the Qualified B2B AOV (商单有效客单价) according to company metric definitions.",
+      "expected_numeric": 6113.9782,
+      "expected_doc_ids": [
+        "metric_sales_b2b_valid_aov"
+      ],
+      "passed": false,
+      "verify_reason": "No extracted number matched expected 6113.9782 (rel_tol=0.01, abs_tol=0.01; extracted=[2.0, 360.0, 2.0, 277.0, 2.0, 277.0, 76.9, 83.0, 2.0, 4831.87])",
+      "attempts": 1,
+      "total_tokens": 3403,
+      "duration_sec": 6.82,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "======================================================================\nQUALIFIED B2B AOV (商单有效客单价)\n======================================================================\nTotal orders in dataset            : 360\nB2B orders (Enterprise + SMB)      : 277\nQualified B2B orders               : 277  (76.9% of all orders)\nExcluded (Consumer / invalid)      : 83\n--------------------------------------------"
+    },
+    {
+      "task_id": "rag_004",
+      "query_style": "explicit",
+      "question": "Calculate the overall Net Attributed ROAS (归因净 ROAS) across the dataset.",
+      "expected_numeric": 3.290535,
+      "expected_doc_ids": [
+        "metric_ecom_net_roas"
+      ],
+      "passed": false,
+      "verify_reason": "No extracted number matched expected 3.290535 (rel_tol=0.01, abs_tol=0.01; extracted=[240.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])",
+      "attempts": 1,
+      "total_tokens": 2301,
+      "duration_sec": 3.62,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "Rows: 240 | Missing after cleaning:\n date               0\nchannel            0\nsessions           0\nad_spend           0\norders             0\nrevenue            0\nbounce_rate        0\navg_order_value    0\nnew_users          0\n\n=== OVERALL NET ATTRIBUTED ROAS ===\nTotal attributed revenue : $1,412,411.90\nTotal ad spend           : $341,557.06\nNet attributed ROAS      : 4.1352  (i.e. $4.14 revenue pe"
+    },
+    {
+      "task_id": "rag_005",
+      "query_style": "colloquial",
+      "question": "帮我算一下花钱买量拉一个新用户进来平均要烧掉多少预算（按公司标准口径）？",
+      "expected_numeric": 2.02214,
+      "expected_doc_ids": [
+        "metric_ecom_effective_cac"
+      ],
+      "passed": false,
+      "verify_reason": "No extracted number matched expected 2.02214 (rel_tol=0.01, abs_tol=0.01; extracted=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 64.0])",
+      "attempts": 1,
+      "total_tokens": 3291,
+      "duration_sec": 8.16,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "缺失值统计：\ndate               0\nchannel            0\nsessions           0\nad_spend           0\norders             0\nrevenue            0\nbounce_rate        0\navg_order_value    0\nnew_users          0\ndtype: int64\n\n清洗后数据：240 行, 日期范围 2025-01-01 ~ 2025-03-01\n渠道列表：['Display', 'Email', 'Paid Social', 'Search']\n\n============================================================\n【公司标准口径】整体获客成本 (CAC)\n=============="
+    },
+    {
+      "task_id": "rag_006",
+      "query_style": "colloquial",
+      "question": "把点进来就秒退的无效访客剔除后，真正留下来浏览的人群下单成功率是多少（百分比）？",
+      "expected_numeric": 6.848857,
+      "expected_doc_ids": [
+        "metric_ecom_qualified_cvr"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 6.85 (expected 6.848857)",
+      "attempts": 1,
+      "total_tokens": 2684,
+      "duration_sec": 5.28,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "======================================================================\n剔除秒退访客后的真实下单成功率分析\n======================================================================\n总访客数 (sessions)        : 475,735\n秒退访客数 (bounced)       : 208,303  (43.79%)\n有效访客数 (valid)         : 267,432\n总订单数 (orders)          : 18,316\n----------------------------------------------------------------------\n原始下单转化率 (订单/全部访客)     : 3.85%\n"
+    },
+    {
+      "task_id": "rag_007",
+      "query_style": "colloquial",
+      "question": "按公司 HR 季度复盘口径，已经稳定下来的老员工走掉的比例占多少（百分比）？",
+      "expected_numeric": 16.860465,
+      "expected_doc_ids": [
+        "metric_hr_core_attrition"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 16.86 (expected 16.860465)",
+      "attempts": 1,
+      "total_tokens": 2291,
+      "duration_sec": 3.85,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "清洗后缺失值统计：\nemp_id               0\ndepartment           0\nlevel                0\ntenure_years         0\nbase_salary          0\nbonus                0\nperformance_score    0\novertime_hours       0\nattrition            0\ndtype: int64\n\n总人数: 200，离职人数: 36，整体离职率: 18.00%\n\n============================================================\n【主口径】司龄 >= 2.0 年的稳定老员工\n===================================================="
+    },
+    {
+      "task_id": "rag_008",
+      "query_style": "colloquial",
+      "question": "算一下目前还在岗的同事，把社保公积金附加和加班费折算都包进去，公司全年要掏出多少用人预算？",
+      "expected_numeric": 35615650.55,
+      "expected_doc_ids": [
+        "metric_hr_fully_loaded_cost"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 35695777.91 (expected 35615650.55)",
+      "attempts": 1,
+      "total_tokens": 2927,
+      "duration_sec": 6.37,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "清洗前 200 行，清洗后 200 行（剔除缺失/异常 0 行）\n在岗员工数: 164 / 200（离职 36 人，离职率 36/200 = 18.0%）\n\n============================================================\n在岗员工全年用人预算汇总\n============================================================\n在岗人数:                          164\n基本工资合计:             24,106,045.54\n奖金合计:                 4,144,794.90\n加班费折算合计:             213,123.80\n社保公积金附加(30%):      7,231,813.66\n------------------"
+    },
+    {
+      "task_id": "rag_009",
+      "query_style": "explicit",
+      "question": "Compute the Healthy Store Operating Margin (健康门店营业利润率) in percent according to company standards.",
+      "expected_numeric": 56.417652,
+      "expected_doc_ids": [
+        "metric_store_qualified_op_margin"
+      ],
+      "passed": false,
+      "verify_reason": "No extracted number matched expected 56.417652 (rel_tol=0.01, abs_tol=0.01; extracted=[0.0, 0.0, 0.0, 0.0, 64.0, 67.63, 68.12, 67.88, 3.32, 59.13])",
+      "attempts": 1,
+      "total_tokens": 2394,
+      "duration_sec": 4.95,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "Missing values after cleaning:\n monthly_revenue    0\nfoot_traffic       0\noperating_cost     0\navg_rating         0\ndtype: int64\n\n=== Healthy Store Operating Margin (company standard) ===\nMean of store-month operating margins : 67.63%\nAggregate (total profit/total revenue): 68.12%\nMedian store-month margin             : 67.88%\nStd dev                               : 3.32%\nMin / Max                "
+    },
+    {
+      "task_id": "rag_010",
+      "query_style": "colloquial",
+      "question": "按零售业务口径算一算，平均每位进店逛的客人能给门店带来多少净收益？",
+      "expected_numeric": 14.465844,
+      "expected_doc_ids": [
+        "metric_store_visitor_net_value"
+      ],
+      "passed": false,
+      "verify_reason": "No extracted number matched expected 14.465844 (rel_tol=0.01, abs_tol=0.01; extracted=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 64.0, 120.0, 120.0])",
+      "attempts": 1,
+      "total_tokens": 2657,
+      "duration_sec": 5.76,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "缺失值统计：\nmonth              0\nstore_id           0\ncity               0\nmonthly_revenue    0\nfoot_traffic       0\noperating_cost     0\navg_rating         0\ndtype: int64\n\n清洗前 120 行，清洗后 120 行\n\n===== 整体零售口径结果 =====\n总营收: 13,155,975.26\n总运营成本: 4,193,957.11\n总净收益: 8,962,018.15\n总客流量: 496,403\n整体每客净收益 (总净收益/总客流): 18.05 元/人\n月度每客净收益的简单平均: 17.92 元/人\n净利率: 68.12%\n\n===== 按门店汇总 =====\nstore_id     city  total_revenue "
+    },
+    {
+      "task_id": "rag_011",
+      "query_style": "explicit",
+      "question": "请按财务“核销净支出总额 (Net Settled Expenditure)”口径，计算本表的实付结算总支出。",
+      "expected_numeric": 441861.5599,
+      "expected_doc_ids": [
+        "metric_fin_net_settled_cost"
+      ],
+      "passed": false,
+      "verify_reason": "No extracted number matched expected 441861.5599 (rel_tol=0.01, abs_tol=0.01; extracted=[160.0, 6.0, 0.0, 1.0, 2025.0, 1.0, 15.0, 120.0, 9.6, 12.5])",
+      "attempts": 1,
+      "total_tokens": 3562,
+      "duration_sec": 7.79,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "原始形状: (160, 6)\n    tx_id     tx_date      cost_center   amount     tax fee_rate\n0  TX0001  2025-01-15  CustomerSuccess  $120.00   $9.60    12.5%\n1  TX0002  2025-01-20  CustomerSuccess  $240.00  $19.20    10.0%\n2  TX0003  2025-01-25        Marketing  $360.00  $28.80    15.0%\n3  TX0004  2025-01-15              R&D  $120.00   $9.60    12.5%\n4  TX0005  2025-01-20  CustomerSuccess  $240.00  $19.20    1"
+    },
+    {
+      "task_id": "rag_012",
+      "query_style": "colloquial",
+      "question": "按公司绩效评审口径，计算该 GBK 中文销售表中全国各大区合并后的达标有效净业绩总共是多少？",
+      "expected_numeric": 1675186.451,
+      "expected_doc_ids": [
+        "metric_cn_approved_sales"
+      ],
+      "passed": false,
+      "verify_reason": "No extracted number matched expected 1675186.451 (rel_tol=0.01, abs_tol=0.01; extracted=[150.0, 7.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 64.0])",
+      "attempts": 1,
+      "total_tokens": 2179,
+      "duration_sec": 3.86,
+      "retrieved_doc_ids": [],
+      "recall_at_k": null,
+      "final_stdout": "原始数据形状: (150, 7)\n原始列名: ['订单编号', '销售日期', '大区', '品类', '销量', '单价', '折扣']\n\n清洗后缺失值统计:\n订单编号    0\n销售日期    0\n大区      0\n品类      0\n销量      0\n单价      0\n折扣      0\ndtype: int64\n\n有效记录数: 150 / 150（剔除 0 条无效记录）\n\n===== 各大区有效净业绩汇总 =====\n    订单数  总销量  平均折扣        净业绩  净业绩占比(%)\n大区                                     \n华北   46  473  0.05  567687.37     30.66\n华东   42  400  0.05  494912.49     26.73\n华南   30  336  0.05  42"
+    }
+  ],
+  "rag_on": [
+    {
+      "task_id": "rag_001",
+      "query_style": "explicit",
+      "question": "请按公司业务口径计算该销售表的核定净营收（Validated Net Revenue）。",
+      "expected_numeric": 1400367.571,
+      "expected_doc_ids": [
+        "metric_sales_valid_net_rev"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 1400367.57 (expected 1400367.571)",
+      "attempts": 1,
+      "total_tokens": 3168,
+      "duration_sec": 6.06,
+      "retrieved_doc_ids": [
+        "metric_sales_valid_net_rev",
+        "metric_cn_approved_sales",
+        "metric_sales_gmv_gross"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "=== DATA QUALITY CHECK ===\nrows: 360\nmissing values per column:\n order_id            0\norder_date          0\nregion              0\ncategory            0\nchannel             0\ncustomer_segment    0\nunits_sold          0\nunit_price          0\ndiscount            0\nunit_cost           0\ndtype: int64\nduplicated order_id: 0\ndiscount value counts:\n discount\n0.00     81\n0.05    115\n0.10     81\n0.15     5"
+    },
+    {
+      "task_id": "rag_002",
+      "query_style": "colloquial",
+      "question": "把物流履约开支和电商平台抽佣都扣掉之后，所有订单实际留存的贡献盈利总额是多少？",
+      "expected_numeric": 505957.6123,
+      "expected_doc_ids": [
+        "metric_sales_contribution_profit"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 505957.61 (expected 505957.6123)",
+      "attempts": 1,
+      "total_tokens": 2908,
+      "duration_sec": 4.56,
+      "retrieved_doc_ids": [
+        "metric_sales_contribution_profit",
+        "metric_fin_net_settled_cost",
+        "metric_store_visitor_net_value"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "清洗前 360 行，清洗后 360 行\n\n===== 总体结果 =====\n订单数: 360\n净营收合计 (net_rev):        1,787,326.40\n基础毛利合计 (base_gp):      656,770.76\n履约+平台扣费合计 (fee):     150,813.15\n贡献盈利总额 (Contribution Profit): 505,957.61\n贡献利润率 (占净营收):       28.31%\n\n===== 按渠道拆分 =====\n         订单数        净营收       基础毛利        扣费       贡献利润  贡献利润率%\nchannel                                                        \nOnline   178  871471.24  322942.29 "
+    },
+    {
+      "task_id": "rag_003",
+      "query_style": "explicit",
+      "question": "Compute the Qualified B2B AOV (商单有效客单价) according to company metric definitions.",
+      "expected_numeric": 6113.9782,
+      "expected_doc_ids": [
+        "metric_sales_b2b_valid_aov"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 6113.98 (expected 6113.9782)",
+      "attempts": 1,
+      "total_tokens": 2731,
+      "duration_sec": 4.83,
+      "retrieved_doc_ids": [
+        "metric_sales_b2b_valid_aov",
+        "metric_ecom_weighted_aov",
+        "metric_ecom_qualified_cvr"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "======================================================================\nDATA QUALITY CHECK\n======================================================================\nTotal rows after cleaning: 360\nMissing values:\norder_id            0\norder_date          0\nregion              0\ncategory            0\nchannel             0\ncustomer_segment    0\nunits_sold          0\nunit_price          0\ndiscount        "
+    },
+    {
+      "task_id": "rag_004",
+      "query_style": "explicit",
+      "question": "Calculate the overall Net Attributed ROAS (归因净 ROAS) across the dataset.",
+      "expected_numeric": 3.290535,
+      "expected_doc_ids": [
+        "metric_ecom_net_roas"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 3.2905 (expected 3.290535)",
+      "attempts": 1,
+      "total_tokens": 2737,
+      "duration_sec": 4.4,
+      "retrieved_doc_ids": [
+        "metric_ecom_net_roas",
+        "metric_store_visitor_net_value",
+        "metric_sales_valid_net_rev"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "Rows loaded: 240\nMissing values after cleaning:\n date               0\nchannel            0\nsessions           0\nad_spend           0\norders             0\nrevenue            0\nbounce_rate        0\navg_order_value    0\nnew_users          0\n\nTotal rows: 240 | Quality-traffic rows (bounce_rate < 0.50): 181 | Excluded rows: 59\n\n=== Net Attributed ROAS (overall) ===\nRaw revenue (valid rows):        1,09"
+    },
+    {
+      "task_id": "rag_005",
+      "query_style": "colloquial",
+      "question": "帮我算一下花钱买量拉一个新用户进来平均要烧掉多少预算（按公司标准口径）？",
+      "expected_numeric": 2.02214,
+      "expected_doc_ids": [
+        "metric_ecom_effective_cac"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 2.02 (expected 2.02214)",
+      "attempts": 1,
+      "total_tokens": 3973,
+      "duration_sec": 8.76,
+      "retrieved_doc_ids": [
+        "metric_ecom_effective_cac",
+        "metric_ecom_weighted_aov",
+        "metric_store_avg_ticket_per_visitor"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "======================================================================\nDATA QUALITY CHECK\n======================================================================\nRows: 240 | Columns: ['date', 'channel', 'sessions', 'ad_spend', 'orders', 'revenue', 'bounce_rate', 'avg_order_value', 'new_users']\nMissing values per column:\ndate               0\nchannel            0\nsessions           0\nad_spend        "
+    },
+    {
+      "task_id": "rag_006",
+      "query_style": "colloquial",
+      "question": "把点进来就秒退的无效访客剔除后，真正留下来浏览的人群下单成功率是多少（百分比）？",
+      "expected_numeric": 6.848857,
+      "expected_doc_ids": [
+        "metric_ecom_qualified_cvr"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 6.85 (expected 6.848857)",
+      "attempts": 1,
+      "total_tokens": 3541,
+      "duration_sec": 7.25,
+      "retrieved_doc_ids": [
+        "metric_ecom_qualified_cvr",
+        "metric_hr_core_attrition",
+        "metric_store_avg_ticket_per_visitor"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "======================================================================\nDATA QUALITY CHECK\n======================================================================\nRows: 240 | Columns: ['date', 'channel', 'sessions', 'ad_spend', 'orders', 'revenue', 'bounce_rate', 'avg_order_value', 'new_users']\n\nMissing values per column:\n date               0\nchannel            0\nsessions           0\nad_spend      "
+    },
+    {
+      "task_id": "rag_007",
+      "query_style": "colloquial",
+      "question": "按公司 HR 季度复盘口径，已经稳定下来的老员工走掉的比例占多少（百分比）？",
+      "expected_numeric": 16.860465,
+      "expected_doc_ids": [
+        "metric_hr_core_attrition"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 16.86 (expected 16.860465)",
+      "attempts": 1,
+      "total_tokens": 2624,
+      "duration_sec": 4.27,
+      "retrieved_doc_ids": [
+        "metric_hr_core_attrition",
+        "metric_hr_fully_loaded_cost",
+        "metric_store_qualified_op_margin"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "============================================================\n数据概览\n============================================================\n总记录数: 200\nattrition 取值分布:\nattrition\nNo     164\nYes     36\nName: count, dtype: int64\ntenure_years 范围: 0.50 ~ 12.70\n\n============================================================\n核心员工流失率 (metric_hr_core_attrition)\n============================================================\n司"
+    },
+    {
+      "task_id": "rag_008",
+      "query_style": "colloquial",
+      "question": "算一下目前还在岗的同事，把社保公积金附加和加班费折算都包进去，公司全年要掏出多少用人预算？",
+      "expected_numeric": 35615650.55,
+      "expected_doc_ids": [
+        "metric_hr_fully_loaded_cost"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 35615650.55 (expected 35615650.55)",
+      "attempts": 1,
+      "total_tokens": 3634,
+      "duration_sec": 7.35,
+      "retrieved_doc_ids": [
+        "metric_hr_fully_loaded_cost",
+        "metric_store_visitor_net_value",
+        "metric_store_qualified_op_margin"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "数据清洗后缺失值统计：\nemp_id               0\ndepartment           0\nlevel                0\ntenure_years         0\nbase_salary          0\nbonus                0\nperformance_score    0\novertime_hours       0\nattrition            0\ndtype: int64\n\n总记录数: 200\n在职员工数 (attrition == 'No'): 164\n离职员工数 (attrition == 'Yes'): 36\n\n============================================================\n在职员工全口径人力成本汇总\n==================="
+    },
+    {
+      "task_id": "rag_009",
+      "query_style": "explicit",
+      "question": "Compute the Healthy Store Operating Margin (健康门店营业利润率) in percent according to company standards.",
+      "expected_numeric": 56.417652,
+      "expected_doc_ids": [
+        "metric_store_qualified_op_margin"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 56.42 (expected 56.417652)",
+      "attempts": 1,
+      "total_tokens": 2447,
+      "duration_sec": 4.16,
+      "retrieved_doc_ids": [
+        "metric_store_qualified_op_margin",
+        "metric_store_visitor_net_value",
+        "metric_store_avg_ticket_per_visitor"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "Raw shape: (120, 7)\nColumns: ['month', 'store_id', 'city', 'monthly_revenue', 'foot_traffic', 'operating_cost', 'avg_rating']\nDropped 0 rows with missing critical values. Remaining: 120\n\n--- Filtering Summary ---\nTotal records: 120\nQualified records (avg_rating >= 4.3): 90\nQualification rate: 75.00%\n\n--- Healthy Store Operating Margin Calculation ---\nSum of monthly_revenue (qualified):        9,99"
+    },
+    {
+      "task_id": "rag_010",
+      "query_style": "colloquial",
+      "question": "按零售业务口径算一算，平均每位进店逛的客人能给门店带来多少净收益？",
+      "expected_numeric": 14.465844,
+      "expected_doc_ids": [
+        "metric_store_visitor_net_value"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 14.47 (expected 14.465844)",
+      "attempts": 1,
+      "total_tokens": 2649,
+      "duration_sec": 5.1,
+      "retrieved_doc_ids": [
+        "metric_store_avg_ticket_per_visitor",
+        "metric_store_qualified_op_margin",
+        "metric_store_visitor_net_value"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "=== Data Overview ===\nTotal rows: 120\nMonth range: 2024-01 -> 2025-12\nStores: ['S01', 'S02', 'S03', 'S04', 'S05']\n\n=== Filter Applied ===\nRule: month >= '2025-01' AND avg_rating >= 4.2\nQualified records: 55 / 120\n\n=== Net Profit per Visitor (单客贡献净利) ===\nSum of revenue (after 15% HQ allocation, x0.85): 5,440,378.89\nSum of operating_cost:                          1,963,151.62\nNet profit:            "
+    },
+    {
+      "task_id": "rag_011",
+      "query_style": "explicit",
+      "question": "请按财务“核销净支出总额 (Net Settled Expenditure)”口径，计算本表的实付结算总支出。",
+      "expected_numeric": 441861.5599,
+      "expected_doc_ids": [
+        "metric_fin_net_settled_cost"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 441861.56 (expected 441861.5599)",
+      "attempts": 1,
+      "total_tokens": 3045,
+      "duration_sec": 6.26,
+      "retrieved_doc_ids": [
+        "metric_fin_net_settled_cost",
+        "metric_sales_valid_net_rev",
+        "metric_cn_approved_sales"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "原始形状: (160, 6)\n原始列: ['tx_id', 'tx_date', 'cost_center', 'amount', 'tax', 'fee_rate']\n去重: 158 -> 158\n\n清洗后缺失情况:\namount_num      11\ntax_num         17\nfee_rate_num     8\ndtype: int64\n\n总记录数: 158\n有效核销支出记录数: 125\n剔除记录数: 33\n剔除原因分布:\n  amount 缺失/非正: 21\n  tax 缺失: 17\n  fee_rate 缺失: 8\n\n================ 核销净支出总额 ================\n实付结算总支出 (Net Settled Expenditure): $441,861.56\n  amount 合计:   $368,997.71\n  tax 合计: "
+    },
+    {
+      "task_id": "rag_012",
+      "query_style": "colloquial",
+      "question": "按公司绩效评审口径，计算该 GBK 中文销售表中全国各大区合并后的达标有效净业绩总共是多少？",
+      "expected_numeric": 1675186.451,
+      "expected_doc_ids": [
+        "metric_cn_approved_sales"
+      ],
+      "passed": true,
+      "verify_reason": "Matched numeric value 1675186.45 (expected 1675186.451)",
+      "attempts": 1,
+      "total_tokens": 2248,
+      "duration_sec": 3.47,
+      "retrieved_doc_ids": [
+        "metric_cn_approved_sales",
+        "metric_sales_valid_net_rev",
+        "metric_fin_net_settled_cost"
+      ],
+      "recall_at_k": true,
+      "final_stdout": "原始行数: 150\n缺失值统计:\n 订单编号    0\n销售日期    0\n大区      0\n品类      0\n销量      0\n单价      0\n折扣      0\ndtype: int64\n\n剔除高补贴促销单(折扣>=0.15)与零散小单(销量<5)后达标订单数: 109\n被剔除订单数: 41\n\n=== 全国各大区合并后的达标有效净业绩 ===\n总达标有效净销售额: 1,675,186.45 元\n\n=== 各大区达标有效净业绩明细 ===\n    达标订单数  总销量       净销售额    占比%\n大区                              \n华北     31  400  498438.59  29.75\n华东     29  347  433095.24  25.85\n华南     26  317  412225.08  24.61\n西南     "
+    }
+  ]
+}

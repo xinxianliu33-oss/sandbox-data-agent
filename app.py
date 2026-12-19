@@ -1,23 +1,25 @@
+import json
 import mimetypes
+import os
 import tempfile
 from datetime import datetime
 from pathlib import Path
+from typing import Any
+from uuid import uuid4
 
+import httpx
 import pandas as pd
 import streamlit as st
 
-from src.agent.orchestrator import DataAnalysisOrchestrator
 from src.agent.profiler import DatasetProfile, profile_csv
 from src.agent.prompts import truncate_stderr
-from src.agent.state import AgentState, RunResult, StepRecord
 from src.config import settings
-from src.llm.client import LLMClient
-from src.sandbox.base import BaseRunner
 from src.sandbox.docker_runner import DockerSandboxRunner
-from src.sandbox.local_runner import LocalSubprocessRunner
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 SAMPLE_CSV_PATH = PROJECT_ROOT / "data" / "sample_sales.csv"
+UPLOADS_DIR = PROJECT_ROOT / "runs" / "uploads"
+API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg"}
 RUNNER_LOCAL_LABEL = "Local Subprocess"
 RUNNER_DOCKER_LABEL = "Docker Isolated Sandbox"
@@ -45,113 +47,199 @@ def _profile_bytes_cached(filename: str, raw_bytes: bytes) -> DatasetProfile:
     return profile.model_copy(update={"file_path": safe_name})
 
 
-def _render_step_event(step: StepRecord) -> None:
-    if step.state == AgentState.PROFILING:
+def _render_sse_event(event: dict[str, Any]) -> None:
+    stage = event.get("stage", "")
+    content = str(event.get("content", "") or "")
+    meta = event.get("meta") or {}
+
+    if stage == "profiling":
         st.caption(
-            f"✅ **[PROFILING]** {step.thought} · `{step.latency_ms:.0f} ms`"
+            f"✅ **[PROFILING]** {content} · `{float(meta.get('latency_ms', 0)):.0f} ms`"
         )
-    elif step.state == AgentState.CODE_GEN:
+    elif stage == "rag_retrieve":
+        docs = meta.get("retrieved_docs") or []
+        doc_ids = meta.get("retrieved_doc_ids") or []
         label = (
-            f"💡 Attempt {step.attempt} · 代码生成 (CODE_GEN) | "
-            f"{step.tokens_used} tokens · {step.latency_ms:.0f} ms"
+            f"📚 业务口径召回 (RAG_RETRIEVE) | 命中 {len(doc_ids)} 条 · "
+            f"{float(meta.get('latency_ms', 0)):.0f} ms"
         )
         with st.expander(label, expanded=False):
-            if step.thought:
+            if docs:
+                for doc in docs:
+                    st.markdown(
+                        f"- **[{doc.get('id', '')}] {doc.get('metric_name', '')}** "
+                        f"(RRF={doc.get('rrf_score', 0)})\n"
+                        f"  - 字段：`{doc.get('table_or_fields', '')}`\n"
+                        f"  - 口径：{doc.get('formula_and_rules', '')}"
+                    )
+            else:
+                st.info(content or "未召回相关业务口径。")
+    elif stage == "code_gen":
+        attempt = meta.get("attempt", 0)
+        tokens_used = meta.get("tokens_used", 0)
+        latency_ms = float(meta.get("latency_ms", 0))
+        label = (
+            f"💡 Attempt {attempt} · 代码生成 (CODE_GEN) | "
+            f"{tokens_used} tokens · {latency_ms:.0f} ms"
+        )
+        with st.expander(label, expanded=False):
+            thought = str(meta.get("thought", "") or "")
+            if thought:
                 st.markdown("**模型思考摘要**")
-                st.markdown(step.thought)
-            if step.code:
+                st.markdown(thought)
+            if content:
                 st.markdown("**生成代码**")
-                st.code(step.code, language="python")
+                st.code(content, language="python")
             else:
                 st.warning("未从模型回复中提取到可执行 Python 代码块。")
-    elif step.state == AgentState.AST_CHECK:
-        if step.ast_blocked or step.ast_violations:
+    elif stage == "ast_check":
+        attempt = meta.get("attempt", 0)
+        ast_blocked = bool(meta.get("ast_blocked", False))
+        ast_violations = meta.get("ast_violations") or []
+        latency_ms = float(meta.get("latency_ms", 0))
+        if ast_blocked or ast_violations:
             status_tag = (
-                f"拦截 ({len(step.ast_violations)} 项违规)"
-                if step.ast_blocked
-                else f"语法错误 ({len(step.ast_violations)} 项)"
+                f"拦截 ({len(ast_violations)} 项违规)"
+                if ast_blocked
+                else f"语法错误 ({len(ast_violations)} 项)"
             )
             label = (
-                f"🛡️ Attempt {step.attempt} · AST 静态安全检查 (AST_CHECK) | "
-                f"{status_tag} · {step.latency_ms:.2f} ms"
+                f"🛡️ Attempt {attempt} · AST 静态安全检查 (AST_CHECK) | "
+                f"{status_tag} · {latency_ms:.2f} ms"
             )
             with st.expander(label, expanded=False):
                 st.error(
                     "静态 AST 安全门卫拦截了本次代码执行（未进入沙箱进程），"
                     "违规明细已转为反思上下文反馈给模型修复："
                 )
-                for violation in step.ast_violations:
+                for violation in ast_violations:
                     st.markdown(f"- `{violation}`")
         else:
             st.caption(
-                f"🛡️ **[AST_CHECK]** Attempt {step.attempt} 静态安检通过（0 违规）· `{step.latency_ms:.2f} ms`"
+                f"🛡️ **[AST_CHECK]** Attempt {attempt} 静态安检通过（0 违规）· `{latency_ms:.2f} ms`"
             )
-    elif step.state == AgentState.SANDBOX_RUN and step.exec_result is not None:
-        res = step.exec_result
-        if res.success:
+    elif stage == "sandbox_exec":
+        attempt = meta.get("attempt", 0)
+        success = bool(meta.get("success", False))
+        timed_out = bool(meta.get("timed_out", False))
+        returncode = meta.get("returncode", -1)
+        duration_ms = float(meta.get("duration_ms", 0))
+        output_files = meta.get("output_files") or []
+        stdout = str(meta.get("stdout", "") or "")
+        stderr = str(meta.get("stderr", "") or "")
+
+        if success:
             status_tag = "成功 (returncode=0)"
-        elif res.timed_out:
+        elif timed_out:
             status_tag = "超时 (timed_out=True)"
         else:
-            status_tag = f"失败 (returncode={res.returncode})"
+            status_tag = f"失败 (returncode={returncode})"
 
         label = (
-            f"🧪 Attempt {step.attempt} · 沙箱执行 (SANDBOX_RUN) | "
-            f"{status_tag} · {res.duration_ms:.0f} ms"
+            f"🧪 Attempt {attempt} · 沙箱执行 (SANDBOX_RUN) | "
+            f"{status_tag} · {duration_ms:.0f} ms"
         )
-        with st.expander(label, expanded=not res.success):
+        with st.expander(label, expanded=not success):
             col_a, col_b, col_c = st.columns(3)
-            col_a.metric("退出码", res.returncode)
-            col_b.metric("执行耗时", f"{res.duration_ms:.0f} ms")
-            col_c.metric("新产物数", len(res.output_files))
+            col_a.metric("退出码", returncode)
+            col_b.metric("执行耗时", f"{duration_ms:.0f} ms")
+            col_c.metric("新产物数", len(output_files))
 
-            if res.stdout.strip():
+            if stdout.strip():
                 st.markdown("**stdout 输出**")
-                st.code(res.stdout.strip(), language="text")
+                st.code(stdout.strip(), language="text")
 
-            if not res.success:
-                err_text = truncate_stderr(res.stderr.strip()) or "未知执行错误"
+            if not success:
+                err_text = truncate_stderr(stderr.strip()) or "未知执行错误"
                 st.error(f"沙箱执行错误（截断后 stderr）：\n\n{err_text}")
-    elif step.state == AgentState.REFLECTING:
-        retry_index = step.attempt + 1
+    elif stage == "self_heal":
+        attempt = meta.get("attempt", 0)
+        next_attempt = meta.get("next_attempt", attempt + 1)
         st.warning(
-            f"🔄 **[REFLECTING]** 第 {step.attempt} 轮执行失败，"
-            f"正在触发第 {retry_index} 次自愈重试，将报错上下文反馈给模型修复..."
+            f"🔄 **[SELF_HEAL]** 第 {attempt} 轮执行失败，"
+            f"正在触发第 {next_attempt} 次自愈重试，将报错上下文反馈给模型修复..."
         )
-    elif step.state == AgentState.FINISHED:
-        st.success(f"🎉 **[FINISHED]** 在第 {step.attempt} 轮执行成功并完成分析。")
-    elif step.state == AgentState.FAILED:
-        st.error(f"❌ **[FAILED]** 已达到重试上限或发生不可恢复错误（Attempt {step.attempt}）。")
+    elif stage == "final":
+        final_state = meta.get("final_state", "FAILED")
+        retries = meta.get("retries", 0)
+        if final_state == "FINISHED":
+            st.success(f"🎉 **[FINISHED]** 在第 {retries} 轮重试后执行成功并完成分析。")
+        else:
+            st.error(f"❌ **[FAILED]** 已达到重试上限或发生不可恢复错误（重试 {retries} 次）。")
+    elif stage == "error":
+        st.error(f"❌ **[ERROR]** {content}")
 
 
-def _render_result_delivery(result: RunResult, run_dir: Path | None) -> None:
+def _update_status_box(status_box: Any, event: dict[str, Any]) -> None:
+    stage = event.get("stage", "")
+    meta = event.get("meta") or {}
+    attempt = meta.get("attempt", 0)
+
+    if stage == "profiling":
+        status_box.update(label="数据探查完成，正在准备业务口径与代码生成...", state="running")
+    elif stage == "rag_retrieve":
+        doc_ids = meta.get("retrieved_doc_ids") or []
+        status_box.update(label=f"已召回 {len(doc_ids)} 条业务口径，正在生成分析代码...", state="running")
+    elif stage == "code_gen":
+        status_box.update(label=f"Attempt {attempt}：代码已生成，正在进行 AST 静态安全检查...", state="running")
+    elif stage == "ast_check":
+        if meta.get("ast_blocked") or meta.get("ast_violations"):
+            status_box.update(label=f"Attempt {attempt}：AST 静态安全检查拦截了违规代码...", state="running")
+        else:
+            status_box.update(label=f"Attempt {attempt}：AST 静态安全检查通过，进入沙箱执行...", state="running")
+    elif stage == "sandbox_exec":
+        status_box.update(label=f"Attempt {attempt}：沙箱执行已结束，正在检查结果...", state="running")
+    elif stage == "self_heal":
+        status_box.update(label=f"正在触发第 {meta.get('next_attempt', attempt + 1)} 次自愈重试...", state="running")
+    elif stage == "final":
+        if meta.get("final_state") == "FINISHED":
+            status_box.update(label="分析完成（FINISHED）", state="complete", expanded=False)
+        else:
+            status_box.update(label="分析失败（FAILED）", state="error", expanded=True)
+    elif stage == "error":
+        status_box.update(label="请求执行异常（ERROR）", state="error", expanded=True)
+
+
+def _render_result_delivery(final_event: dict[str, Any]) -> None:
+    meta = final_event.get("meta") or {}
+    final_state = meta.get("final_state", "FAILED")
+    final_stdout = str(final_event.get("content", "") or "")
+    total_latency_ms = float(meta.get("total_latency_ms", 0.0))
+    total_tokens = int(meta.get("total_tokens", 0))
+    retries = int(meta.get("retries", 0))
+    run_dir = meta.get("run_dir")
+    retrieved_doc_ids = meta.get("retrieved_doc_ids") or []
+    error_message = meta.get("error_message")
+    output_files = meta.get("output_files") or []
+
     st.subheader("结果交付")
 
     col1, col2, col3 = st.columns(3)
-    state_label = (
-        "✅ FINISHED"
-        if result.final_state == AgentState.FINISHED
-        else "❌ FAILED"
-    )
+    state_label = "✅ FINISHED" if final_state == "FINISHED" else "❌ FAILED"
     col1.metric("最终状态", state_label)
-    col2.metric("总耗时", f"{result.total_latency_ms / 1000:.2f} s")
-    col3.metric("总 Token 消耗", f"{result.total_tokens:,}")
+    col2.metric("总耗时", f"{total_latency_ms / 1000:.2f} s")
+    col3.metric("总 Token 消耗", f"{total_tokens:,}")
 
-    if run_dir is not None:
-        st.caption(f"本次任务目录：`{run_dir}` · 重试次数：{max(0, len(result.steps) - 1)}")
+    caption_parts: list[str] = []
+    if run_dir:
+        caption_parts.append(f"本次任务目录：`{run_dir}`")
+    caption_parts.append(f"重试次数：{retries}")
+    if retrieved_doc_ids:
+        caption_parts.append(f"召回口径：{', '.join(retrieved_doc_ids)}")
+    st.caption(" · ".join(caption_parts))
 
-    if result.error_message:
-        st.error(f"任务执行失败：\n\n{result.error_message}")
+    if error_message:
+        st.error(f"任务执行失败：\n\n{error_message}")
 
     st.markdown("#### 分析结论（stdout）")
-    if result.final_stdout.strip():
-        st.code(result.final_stdout.strip(), language="text")
+    if final_stdout.strip():
+        st.code(final_stdout.strip(), language="text")
     else:
         st.info("本次运行无标准输出内容。")
 
-    if result.output_files:
+    if output_files:
         st.markdown("#### 生成产物与图表")
-        for idx, file_str in enumerate(result.output_files):
+        for idx, file_str in enumerate(output_files):
             file_path = Path(file_str)
             if not file_path.exists():
                 st.warning(f"产物文件不存在：`{file_path}`")
@@ -181,7 +269,7 @@ def main() -> None:
     )
 
     st.title("📊 沙箱数据分析与计算 Agent")
-    st.caption("纯 Python 自愈状态机驱动 · 隔离沙箱执行 · 自动纠错与可视化交付")
+    st.caption("纯 Python 自愈状态机驱动 · FastAPI SSE 流式解耦 · 隔离沙箱执行与可视化交付")
 
     # 1. 左侧边栏
     with st.sidebar:
@@ -194,6 +282,11 @@ def main() -> None:
         use_sample = st.checkbox(
             "使用内置示例数据（data/sample_sales.csv）",
             value=True,
+        )
+        use_rag = st.checkbox(
+            "启用业务口径知识库 (RAG)",
+            value=True,
+            help="启用后将自动从指标口径知识库检索相关定义注入分析上下文。",
         )
 
         st.divider()
@@ -234,6 +327,9 @@ def main() -> None:
                 st.success("Docker 隔离沙箱已就绪")
             else:
                 st.warning(f"Docker 沙箱当前不可用：\n\n{docker_error}")
+
+        st.divider()
+        st.caption(f"后端服务：`{API_BASE_URL}`")
 
     # 确定当前数据源
     source_mode: str | None = None
@@ -311,120 +407,98 @@ def main() -> None:
             st.warning("请先输入数据分析问题。")
             return
 
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
-        run_dir = (PROJECT_ROOT / "runs" / timestamp).resolve()
-        run_dir.mkdir(parents=True, exist_ok=True)
+        if runner_choice == RUNNER_DOCKER_LABEL and not docker_ready:
+            st.error(
+                "无法启动 Docker 隔离沙箱，请先启动 Docker Desktop 并确保镜像已构建，"
+                "或在左侧边栏切换回 Local Subprocess 模式。\n\n"
+                f"详细信息：{docker_error}"
+            )
+            return
 
         if source_mode == "upload" and uploaded_bytes is not None:
             safe_csv_name = Path(data_label).name
             if not safe_csv_name.lower().endswith(".csv"):
                 safe_csv_name = f"{safe_csv_name}.csv"
-            target_csv_path = run_dir / safe_csv_name
+            UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+            upload_name = f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')[:-3]}_{uuid4().hex[:6]}_{safe_csv_name}"
+            target_csv_path = (UPLOADS_DIR / upload_name).resolve()
             target_csv_path.write_bytes(uploaded_bytes)
+            csv_path_param = target_csv_path.relative_to(PROJECT_ROOT).as_posix()
         else:
-            target_csv_path = SAMPLE_CSV_PATH
+            csv_path_param = "data/sample_sales.csv"
 
-        runner: BaseRunner
-        if runner_choice == RUNNER_DOCKER_LABEL:
-            if not docker_ready:
-                st.error(
-                    "无法启动 Docker 隔离沙箱，请先启动 Docker Desktop 并确保镜像已构建，"
-                    "或在左侧边栏切换回 Local Subprocess 模式。\n\n"
-                    f"详细信息：{docker_error}"
-                )
-                return
-            runner = DockerSandboxRunner(
-                workspace_root=PROJECT_ROOT,
-                timeout=sandbox_timeout,
-            )
-        else:
-            runner = LocalSubprocessRunner()
+        payload = {
+            "question": question.strip(),
+            "csv_path": csv_path_param,
+            "use_rag": use_rag,
+            "max_retries": max_retries,
+            "sandbox_timeout": sandbox_timeout,
+            "runner": "docker" if runner_choice == RUNNER_DOCKER_LABEL else "local",
+        }
 
-        orchestrator = DataAnalysisOrchestrator(
-            llm_client=LLMClient(),
-            runner=runner,
-            max_retries=max_retries,
-            sandbox_timeout=sandbox_timeout,
-        )
-
-        step_events: list[StepRecord] = []
+        sse_events: list[dict[str, Any]] = []
+        final_event: dict[str, Any] | None = None
 
         try:
-            with st.status("正在执行数据分析任务...", expanded=True) as status_box:
+            with st.status("正在连接 FastAPI 流式服务执行数据分析...", expanded=True) as status_box:
+                with httpx.Client(timeout=None) as client:
+                    with client.stream(
+                        "POST",
+                        f"{API_BASE_URL}/api/analyze/stream",
+                        json=payload,
+                    ) as resp:
+                        if resp.status_code != 200:
+                            body = resp.read().decode("utf-8", errors="replace")
+                            try:
+                                err_payload = json.loads(body)
+                                err_msg = err_payload.get("content") or err_payload.get("detail") or body
+                            except json.JSONDecodeError:
+                                err_msg = body or f"HTTP {resp.status_code}"
+                            status_box.update(label=f"请求被拒绝 (HTTP {resp.status_code})", state="error", expanded=True)
+                            st.error(f"服务端返回错误（HTTP {resp.status_code}）：{err_msg}")
+                            return
 
-                def _on_step(step: StepRecord) -> None:
-                    step_events.append(step)
-                    if step.state == AgentState.PROFILING:
-                        status_box.update(label="数据探查完成，正在生成分析代码...", state="running")
-                    elif step.state == AgentState.CODE_GEN:
-                        status_box.update(
-                            label=f"Attempt {step.attempt}：代码已生成，正在进行 AST 静态安全检查...",
-                            state="running",
-                        )
-                    elif step.state == AgentState.AST_CHECK:
-                        if step.ast_blocked or step.ast_violations:
-                            status_box.update(
-                                label=f"Attempt {step.attempt}：AST 静态安全检查拦截了违规代码...",
-                                state="running",
-                            )
-                        else:
-                            status_box.update(
-                                label=f"Attempt {step.attempt}：AST 静态安全检查通过，进入沙箱执行...",
-                                state="running",
-                            )
-                    elif step.state == AgentState.SANDBOX_RUN:
-                        status_box.update(
-                            label=f"Attempt {step.attempt}：沙箱执行已结束，正在检查结果...",
-                            state="running",
-                        )
-                    elif step.state == AgentState.REFLECTING:
-                        status_box.update(
-                            label=f"正在触发第 {step.attempt + 1} 次自愈重试...",
-                            state="running",
-                        )
-                    elif step.state == AgentState.FINISHED:
-                        status_box.update(label="分析完成（FINISHED）", state="complete", expanded=False)
-                    elif step.state == AgentState.FAILED:
-                        status_box.update(label="分析失败（FAILED）", state="error", expanded=True)
-
-                    _render_step_event(step)
-
-                result = orchestrator.run(
-                    csv_path=target_csv_path,
-                    question=question.strip(),
-                    output_dir=run_dir,
-                    on_step=_on_step,
-                )
-        except RuntimeError as exc:
-            st.error(f"沙箱运行环境不可用：{exc}")
+                        for raw_line in resp.iter_lines():
+                            if not raw_line or not raw_line.startswith("data:"):
+                                continue
+                            event = json.loads(raw_line[5:].strip())
+                            sse_events.append(event)
+                            _update_status_box(status_box, event)
+                            _render_sse_event(event)
+                            if event.get("stage") == "final":
+                                final_event = event
+        except httpx.ConnectError:
+            st.error(
+                f"无法连接到后端分析服务 `{API_BASE_URL}`。"
+                "请先启动 FastAPI 服务（`uv run uvicorn src.api_server:app --host 127.0.0.1 --port 8000`）。"
+            )
+            return
+        except httpx.HTTPError as exc:
+            st.error(f"HTTP 流式调用失败：{exc}")
             return
 
-        st.session_state["last_result"] = result
-        st.session_state["last_step_events"] = step_events
-        st.session_state["last_run_dir"] = run_dir
+        if final_event is not None:
+            st.session_state["last_final_event"] = final_event
+            st.session_state["last_sse_events"] = sse_events
 
-    elif "last_result" in st.session_state:
-        saved_result: RunResult = st.session_state["last_result"]
-        saved_events: list[StepRecord] = st.session_state.get("last_step_events", [])
-        state_str = (
-            "complete" if saved_result.final_state == AgentState.FINISHED else "error"
-        )
+    elif "last_final_event" in st.session_state:
+        saved_final: dict[str, Any] = st.session_state["last_final_event"]
+        saved_events: list[dict[str, Any]] = st.session_state.get("last_sse_events", [])
+        final_state = (saved_final.get("meta") or {}).get("final_state", "FAILED")
+        state_str = "complete" if final_state == "FINISHED" else "error"
         label_str = (
             "上次执行记录（FINISHED）"
-            if saved_result.final_state == AgentState.FINISHED
+            if final_state == "FINISHED"
             else "上次执行记录（FAILED）"
         )
         with st.status(label_str, state=state_str, expanded=False):
             for event in saved_events:
-                _render_step_event(event)
+                _render_sse_event(event)
 
     # 4. 结果交付区
-    if "last_result" in st.session_state:
+    if "last_final_event" in st.session_state:
         st.divider()
-        _render_result_delivery(
-            result=st.session_state["last_result"],
-            run_dir=st.session_state.get("last_run_dir"),
-        )
+        _render_result_delivery(st.session_state["last_final_event"])
 
 
 if __name__ == "__main__":

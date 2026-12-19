@@ -292,6 +292,40 @@ def test_docker_runner_prepare_runtime_paths_for_internal_and_external_csv(
     }
 
 
+def test_docker_runner_extra_ro_mounts_maps_dataset_dir_readonly(
+    tmp_path: Path,
+) -> None:
+    workspace = tmp_path / "ws"
+    dataset_files = workspace / "eval" / "datasets" / "files"
+    dataset_files.mkdir(parents=True)
+    eval_csv = dataset_files / "sales_core.csv"
+    eval_csv.write_text("a,b\n1,2\n", encoding="utf-8")
+
+    client, _ = _build_mock_client()
+    runner = DockerSandboxRunner(
+        workspace_root=workspace,
+        client=client,
+        extra_ro_mounts={dataset_files: "/workspace/eval/datasets/files/"},
+    )
+
+    csv_in_container, out_in_container = runner.prepare_runtime_paths(
+        eval_csv, tmp_path / "outputs"
+    )
+    assert csv_in_container == "/workspace/eval/datasets/files/sales_core.csv"
+    assert out_in_container == "/workspace/outputs"
+
+    runner.run("print('ok')", work_dir=tmp_path / "work")
+    volumes = client.containers.run.call_args.kwargs["volumes"]
+    assert volumes[str(dataset_files.resolve())] == {
+        "bind": "/workspace/eval/datasets/files",
+        "mode": "ro",
+    }
+    # Should NOT create redundant single-file /workspace/input mount
+    assert all(
+        cfg["bind"] != "/workspace/input/sales_core.csv" for cfg in volumes.values()
+    )
+
+
 # ---------------------------------------------------------------------------
 # Real Docker Integration Tests
 # ---------------------------------------------------------------------------
